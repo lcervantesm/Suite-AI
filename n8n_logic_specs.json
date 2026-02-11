@@ -1,0 +1,73 @@
+{
+  "workflows": [
+    {
+      "name": "WF_Tutor_Socratico",
+      "description": "Workflow para tutoría socrática con contexto de Qdrant.",
+      "nodes": [
+        {
+          "name": "Webhook Receiver",
+          "type": "n8n-nodes-base.webhook",
+          "parameters": {
+            "path": "tutor-query",
+            "httpMethod": "POST"
+          }
+        },
+        {
+          "name": "Vector Store (Qdrant)",
+          "type": "n8n-nodes-base.qdrant",
+          "action": "Retrieve",
+          "parameters": {
+            "collection": "malla_curricula",
+            "query": "{{$json.body.message}}"
+          }
+        },
+        {
+          "name": "AI Agent (Gemini)",
+          "type": "n8n-nodes-base.googleGemini",
+          "parameters": {
+            "model": "gemini-pro",
+            "systemPrompt": "Eres un tutor socrático universitario. Tu objetivo es guiar al estudiante mexicano mediante preguntas que fomenten el pensamiento crítico. NUNCA des la respuesta directa. Usa analogías locales (ej. industria automotriz Puebla, puerto de Veracruz) cuando sea útil.",
+            "context": "{{$node['Vector Store'].json.matches}}"
+          }
+        },
+        {
+          "name": "Webhook Responder",
+          "type": "n8n-nodes-base.respondToWebhook",
+          "parameters": {
+            "respondWith": "json",
+            "responseBody": "{{$node['AI Agent'].json.output}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "WF_Validador_Logica",
+      "description": "Valida la integridad académica y la lógica del código/texto enviado.",
+      "nodes": [
+        {
+          "name": "Webhook Receiver",
+          "type": "n8n-nodes-base.webhook",
+          "parameters": { "path": "validate-logic" }
+        },
+        {
+          "name": "Code Analysis",
+          "type": "n8n-nodes-base.code",
+          "parameters": {
+            "jsCode": "const drafts = $json.body.draftHistory; // Comparar saltos de tiempo y consistencia"
+          }
+        },
+        {
+          "name": "Gemini Validator",
+          "type": "n8n-nodes-base.googleGemini",
+          "parameters": {
+            "prompt": "Analiza el historial de escritura. ¿El alumno construyó la respuesta orgánicamente o hubo saltos grandes (copy-paste)? Genera un confidenceScore."
+          }
+        },
+        {
+          "name": "Webhook Responder",
+          "type": "n8n-nodes-base.respondToWebhook"
+        }
+      ]
+    }
+  ]
+}
