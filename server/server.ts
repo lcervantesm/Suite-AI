@@ -1,3 +1,4 @@
+
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import axios from 'axios';
@@ -10,7 +11,7 @@ const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' })); // Increased limit for material uploads
 
 // Mock Environment Variables for Security
 const N8N_WEBHOOK_BASE = process.env.N8N_WEBHOOK_BASE || 'https://n8n.universidad-publica.mx/webhook';
@@ -89,6 +90,55 @@ app.post('/api/v1/malla-proxy/validate-logic', validateAuth, async (req: Request
     res.json(n8nResponse.data);
   } catch (error) {
     res.status(503).json({ error: 'Error al validar evidencia.' });
+  }
+});
+
+// --- TEACHER MODULE ---
+
+// 3. Group Analytics
+app.get('/api/v1/teacher/group-analytics', validateAuth, async (req: Request, res: Response) => {
+  try {
+    // In prod: Fetch aggregated data from DB or n8n analytics workflow
+    const n8nResponse = await axios.get(`${N8N_WEBHOOK_BASE}/teacher-analytics`, {
+      headers: { 'X-GEMINI-KEY': GEMINI_API_KEY }
+    });
+    res.json(n8nResponse.data);
+  } catch (error) {
+    // Fallback Mock Data if n8n is offline/mock
+    res.json({
+      students: [
+        { id: '1', name: 'Ana Garcia', progress: 78, effortLevel: 'Alto', lastActive: 'Hace 10 min', riskScore: 12 },
+        { id: '2', name: 'Carlos Ruiz', progress: 45, effortLevel: 'Bajo', lastActive: 'Hace 2 días', riskScore: 85 },
+        { id: '3', name: 'Mariana López', progress: 92, effortLevel: 'Alto', lastActive: 'Hace 1 hora', riskScore: 5 },
+        { id: '4', name: 'Pedro Sánchez', progress: 60, effortLevel: 'Medio', lastActive: 'Hace 5 horas', riskScore: 40 },
+      ],
+      classAverage: 68
+    });
+  }
+});
+
+// 4. Upload Material (Refine Context)
+app.post('/api/v1/teacher/upload-material', validateAuth, async (req: Request, res: Response) => {
+  try {
+    const { topic, content, sourceType } = req.body;
+
+    // Forward to Vector Ingestion Workflow
+    const n8nResponse = await axios.post(`${N8N_WEBHOOK_BASE}/refine-context`, {
+      topic,
+      content,
+      sourceType
+    }, {
+      headers: {
+        'Content-Type': 'application/json',
+        'X-PINECONE-KEY': PINECONE_KEY,
+        'X-GEMINI-KEY': GEMINI_API_KEY
+      }
+    });
+
+    res.json({ success: true, message: 'Material procesado e indexado correctamente.' });
+  } catch (error) {
+    console.error('Upload Error', error);
+    res.status(503).json({ error: 'Error al indexar material.' });
   }
 });
 

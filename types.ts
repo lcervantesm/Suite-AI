@@ -1,3 +1,4 @@
+
 export interface User {
   id: string;
   name: string;
@@ -40,4 +41,19 @@ export interface DraftSnapshot {
   timestamp: number;
   content: string;
   telemetryEvents: TelemetryEvent[];
+}
+
+export interface StudentAnalytics {
+  id: string;
+  name: string;
+  progress: number; // 0-100
+  effortLevel: 'Alto' | 'Medio' | 'Bajo';
+  lastActive: string;
+  riskScore: number; // 0-100, calculated by AI based on interactions
+}
+
+export interface ContextUploadPayload {
+  topic: string;
+  content: string;
+  sourceType: 'text' | 'url';
 }

@@ -1,3 +1,4 @@
+
 {
   "workflows": [
     {
@@ -67,6 +68,26 @@
           "name": "Webhook Responder",
           "type": "n8n-nodes-base.respondToWebhook"
         }
+      ]
+    },
+    {
+      "name": "WF_Analitica_Grupo",
+      "description": "Agrega telemetría de estudiantes y calcula métricas de riesgo.",
+      "nodes": [
+        { "name": "Webhook Receiver", "type": "n8n-nodes-base.webhook", "parameters": { "path": "teacher-analytics" } },
+        { "name": "DB Fetch", "type": "n8n-nodes-base.postgres", "parameters": { "operation": "executeQuery", "query": "SELECT * FROM student_metrics" } },
+        { "name": "AI Analysis", "type": "n8n-nodes-base.googleGemini", "parameters": { "prompt": "Calcula riesgo de deserción basado en últimos logins y notas." } },
+        { "name": "Responder", "type": "n8n-nodes-base.respondToWebhook" }
+      ]
+    },
+    {
+      "name": "WF_Ingesta_Contexto",
+      "description": "Recibe texto, genera embeddings y guarda en Vector DB.",
+      "nodes": [
+        { "name": "Webhook Receiver", "type": "n8n-nodes-base.webhook", "parameters": { "path": "refine-context", "httpMethod": "POST" } },
+        { "name": "Text Splitter", "type": "n8n-nodes-base.code", "parameters": { "jsCode": "// Chunking logic" } },
+        { "name": "Embeddings (Gemini)", "type": "n8n-nodes-base.googleGeminiEmbeddings" },
+        { "name": "Vector Store (Qdrant)", "type": "n8n-nodes-base.qdrant", "action": "Upsert" }
       ]
     }
   ]

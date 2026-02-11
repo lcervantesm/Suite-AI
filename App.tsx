@@ -1,10 +1,12 @@
+
 import React, { useState } from 'react';
-import { LayoutDashboard, MessageSquare, FileEdit, Menu, X, GraduationCap } from 'lucide-react';
+import { LayoutDashboard, MessageSquare, FileEdit, Menu, X, GraduationCap, Users } from 'lucide-react';
 import DashboardAlumno from './components/DashboardAlumno';
 import ChatSocratico from './components/ChatSocratico';
 import EditorEvidencias from './components/EditorEvidencias';
+import VistaProfesor from './components/VistaProfesor';
 
-type View = 'dashboard' | 'chat' | 'editor';
+type View = 'dashboard' | 'chat' | 'editor' | 'teacher';
 
 const App: React.FC = () => {
   const [currentView, setCurrentView] = useState<View>('dashboard');
@@ -14,6 +16,7 @@ const App: React.FC = () => {
     { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
     { id: 'chat', label: 'Tutor Socrático', icon: MessageSquare },
     { id: 'editor', label: 'Evidencias', icon: FileEdit },
+    { id: 'teacher', label: 'Panel Docente', icon: Users },
   ];
 
   return (
@@ -107,6 +110,7 @@ const App: React.FC = () => {
           {currentView === 'dashboard' && <DashboardAlumno />}
           {currentView === 'chat' && <ChatSocratico />}
           {currentView === 'editor' && <EditorEvidencias />}
+          {currentView === 'teacher' && <VistaProfesor />}
         </div>
       </main>
     </div>

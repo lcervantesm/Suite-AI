@@ -1,6 +1,8 @@
-import { DraftSnapshot } from '../types';
+
+import { DraftSnapshot, StudentAnalytics, ContextUploadPayload } from '../types';
 
 const API_PROXY_URL = 'http://localhost:3001/api/v1/malla-proxy'; // In prod, this would be relative or env var
+const TEACHER_PROXY_URL = 'http://localhost:3001/api/v1/teacher';
 
 const getHeaders = () => {
   const token = localStorage.getItem('auth_token') || 'mock-token';
@@ -35,6 +37,39 @@ export const validateLogic = async (content: string, draftHistory: DraftSnapshot
     return await response.json();
   } catch (error) {
     console.error("API Error", error);
+    throw error;
+  }
+};
+
+// --- Teacher Services ---
+
+export const fetchGroupAnalytics = async (): Promise<{ students: StudentAnalytics[], classAverage: number }> => {
+  try {
+    const response = await fetch(`${TEACHER_PROXY_URL}/group-analytics`, {
+      method: 'GET',
+      headers: getHeaders(),
+    });
+    return await response.json();
+  } catch (error) {
+    console.error("Teacher API Error", error);
+    // Return mock data fallback
+    return {
+       students: [],
+       classAverage: 0
+    };
+  }
+};
+
+export const uploadContextMaterial = async (payload: ContextUploadPayload) => {
+  try {
+    const response = await fetch(`${TEACHER_PROXY_URL}/upload-material`, {
+      method: 'POST',
+      headers: getHeaders(),
+      body: JSON.stringify(payload),
+    });
+    return await response.json();
+  } catch (error) {
+    console.error("Teacher API Error", error);
     throw error;
   }
 };
